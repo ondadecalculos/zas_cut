@@ -233,10 +233,10 @@ const FRUITS = {
       for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, d = i % 2 ? r * .17 : r * .38; g.lineTo(Math.cos(a) * d, -r * .52 + Math.sin(a) * d); }
       g.fillStyle = '#fff'; g.fill();
     } },
-  // latas: rótulos próprios, sem marcas reais
-  lataVermelha: { size: 1.02, can: true, skin: '#e3101f', dark: '#8f0711', juice: '#8b4a2b' },
-  lataAzul: { size: 1.02, can: true, skin: '#0a55b5', dark: '#052c66', juice: '#8b4a2b' },
-  lataPreta: { size: 1.02, can: true, skin: '#26262c', dark: '#08080a', juice: '#8b4a2b' }
+  // latas de refrigerante
+  lataVermelha: { size: 1.02, can: true, brand: 'coca', skin: '#e3101f', dark: '#8f0711', juice: '#8b4a2b' },
+  lataAzul: { size: 1.02, can: true, brand: 'pepsi', skin: '#0a55b5', dark: '#052c66', juice: '#8b4a2b' },
+  lataPreta: { size: 1.02, can: true, brand: 'zero', skin: '#26262c', dark: '#08080a', juice: '#8b4a2b' }
 };
 const COMMON = ['melancia', 'laranja', 'limao', 'kiwi', 'morango', 'abacaxi', 'coco', 'lataVermelha', 'lataAzul', 'lataPreta'];
 
@@ -249,6 +249,40 @@ function drawFace(g, r) {
   }
   g.beginPath(); g.arc(0, r * .24, r * .15, 0, Math.PI);
   g.fillStyle = '#4a1520'; g.fill();
+}
+
+function drawLabel(g, brand, r, w) {
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineCap = 'round';
+  if (brand === 'pepsi') {
+    g.fillStyle = '#fff';
+    g.font = `900 ${r * .36}px "Arial Rounded MT Bold", ui-rounded, system-ui, sans-serif`;
+    g.fillText('pepsi', 0, -r * .55, w * 1.7);
+    // globo: vermelho em cima, faixa branca ondulada, azul embaixo
+    const y = r * .69, k = r * .26;
+    g.save();
+    circle(g, 0, y, k * 1.12, '#fff');
+    g.beginPath(); g.arc(0, y, k, 0, TAU); g.clip();
+    g.fillStyle = '#e32934'; g.fillRect(-k, y - k, k * 2, k * 2);
+    g.beginPath(); g.moveTo(-k, y - k * .1);
+    g.bezierCurveTo(-k * .3, y - k * .6, k * .2, y + k * .35, k, y - k * .15);
+    g.lineTo(k, y + k); g.lineTo(-k, y + k); g.fillStyle = '#fff'; g.fill();
+    g.beginPath(); g.moveTo(-k, y + k * .25);
+    g.bezierCurveTo(-k * .2, y - k * .05, k * .2, y + k * .8, k, y + k * .3);
+    g.lineTo(k, y + k); g.lineTo(-k, y + k); g.fillStyle = '#004b93'; g.fill();
+    g.restore();
+  } else {
+    g.fillStyle = brand === 'zero' ? '#e3101f' : '#fff';
+    g.font = `italic 700 ${r * .38}px "Snell Roundhand", "Segoe Script", "Brush Script MT", cursive`;
+    g.fillText('Coca-Cola', 0, -r * .54, w * 1.8);
+    // faixa ondulada
+    g.strokeStyle = '#fff'; g.lineWidth = r * .09;
+    g.beginPath(); g.moveTo(-w * .9, r * .74);
+    g.bezierCurveTo(-w * .3, r * .3, w * .2, r * .92, w * .9, r * .5); g.stroke();
+    if (brand === 'zero') {
+      g.fillStyle = '#fff'; g.font = `700 ${r * .18}px ui-rounded, system-ui, sans-serif`;
+      g.fillText('zero', w * .4, r * .84);
+    }
+  }
 }
 
 function drawCan(g, f, r) {
@@ -272,13 +306,7 @@ function drawCan(g, f, r) {
   ellipse(g, 0, -h, w * .86, r * .16, metal);
   ellipse(g, 0, -h, w * .66, r * .1, '#aab1ba');
   ellipse(g, r * .08, -h, r * .17, r * .06, '#5d646d');
-  // rótulo
-  g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = r * .09; g.lineCap = 'round';
-  g.beginPath(); g.moveTo(-w * .9, r * .72); g.quadraticCurveTo(-w * .2, r * .38, w * .9, r * .6); g.stroke();
-  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = `italic 900 ${r * .42}px ui-rounded, system-ui, sans-serif`;
-  g.font = `italic 900 ${r * .3}px ui-rounded, system-ui, sans-serif`;
-  g.fillText('COOKIE', 0, -r * .5);
+  drawLabel(g, f.brand, r, w);
   g.fillStyle = 'rgba(255,255,255,.28)';
   g.fillRect(-w * .66, -h + r * .3, r * .1, h * 2 - r * .6);
 }

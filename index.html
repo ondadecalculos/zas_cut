@@ -2,14 +2,16 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Zás Fruta</title>
-<meta name="claude:search" content="Zás Fruta é um jogo de arcade em que se cortam frutas e latas de refrigerante voadoras arrastando o dedo ou o mouse, no gênero de jogos de fatiar frutas. Tem os modos Clássico, Contra o Relógio e Zen, combos, bombas e frutas especiais, com desenhos coloridos e sons sintetizados.">
+<title>Cookie Frutas</title>
+<meta name="claude:search" content="Cookie Frutas é um jogo de arcade em que se cortam frutas e latas de refrigerante voadoras arrastando o dedo ou o mouse, no gênero de jogos de fatiar frutas. Tem os modos Clássico, Contra o Relógio e Zen, combos, bombas e frutas especiais, com desenhos coloridos e sons sintetizados.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Zás Fruta">
+<meta name="apple-mobile-web-app-title" content="Cookie Frutas">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#14213d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body {
@@ -18,7 +20,7 @@
     font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, sans-serif;
     -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
   }
-  canvas { position:fixed; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair; display:block; }
+  #c { position:fixed; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair; display:block; }
 
   #hud {
     position:fixed; left:0; right:0; top:0; pointer-events:none;
@@ -52,6 +54,8 @@
     color:#ffd166; text-shadow:0 5px 0 #e5383b, 0 10px 22px rgba(0,0,0,.45);
     transform:rotate(-3deg);
   }
+  #mascot { position:static; width:clamp(90px, 22vmin, 190px); height:auto; margin-bottom:-6px; animation:bob 2.4s ease-in-out infinite; }
+  @keyframes bob { 50% { transform:translateY(-8px) rotate(5deg); } }
   h2 { font-size:clamp(32px, 8vmin, 60px); font-weight:900; text-shadow:0 4px 0 rgba(0,0,0,.35); }
   p { margin-top:14px; font-size:clamp(14px, 2.8vmin, 20px); font-weight:600; opacity:.92; }
   .buttons { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin-top:clamp(14px, 4vmin, 32px); }
@@ -67,7 +71,8 @@
   .btn.c { background:#2a9d8f; }
   .big { font-size:clamp(64px, 18vmin, 140px); font-weight:900; color:#ffd166; line-height:1; margin-top:8px; }
   @media (max-height:480px) {
-    h1 { font-size:44px; }
+    h1 { font-size:40px; }
+    #mascot { width:66px; }
     p { margin-top:8px; }
     .big { font-size:56px; }
     .btn { min-width:170px; min-height:52px; padding:8px 16px; }
@@ -93,7 +98,8 @@
 
 <div class="screen" id="menu">
   <div class="box">
-    <h1>Zás Fruta!</h1>
+    <canvas id="mascot" width="320" height="320" aria-hidden="true"></canvas>
+    <h1>Cookie Frutas</h1>
     <p>Arraste o dedo ou o mouse para cortar frutas e latas. Fuja das bombas!<br>
     ❄️ Fruta de gelo deixa tudo lento · ⭐ Estrela vale pontos em dobro</p>
     <div class="buttons">
@@ -139,7 +145,9 @@ let W = 0, H = 0, R = 40, G = 800, background = null;
 function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const oldW = W, oldH = H;
-  W = window.innerWidth; H = window.innerHeight;
+  // mede o canvas como ele aparece na tela, para o corte sair exatamente sob o dedo
+  const box = canvas.getBoundingClientRect();
+  W = box.width || window.innerWidth; H = box.height || window.innerHeight;
   canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   R = Math.max(30, Math.min(72, Math.min(W, H) * 0.085));
@@ -269,7 +277,8 @@ function drawCan(g, f, r) {
   g.beginPath(); g.moveTo(-w * .9, r * .72); g.quadraticCurveTo(-w * .2, r * .38, w * .9, r * .6); g.stroke();
   g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = `italic 900 ${r * .42}px ui-rounded, system-ui, sans-serif`;
-  g.fillText('ZÁS', 0, -r * .5);
+  g.font = `italic 900 ${r * .3}px ui-rounded, system-ui, sans-serif`;
+  g.fillText('COOKIE', 0, -r * .5);
   g.fillStyle = 'rgba(255,255,255,.28)';
   g.fillRect(-w * .66, -h + r * .3, r * .1, h * 2 - r * .6);
 }
@@ -327,6 +336,20 @@ function drawBomb(g, r, t) {
     circle(g, s * r * .3, r * .04, r * .11, '#ff4d5a');
   }
   g.beginPath(); g.arc(0, r * .55, r * .25, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+}
+
+function drawCookie(g, r) {
+  g.beginPath();
+  for (let i = 0; i <= 40; i++) {
+    const a = i / 40 * TAU, d = r * (1 + Math.sin(a * 9) * .025);
+    g.lineTo(Math.cos(a) * d, Math.sin(a) * d);
+  }
+  g.fillStyle = '#b9722f'; g.fill();
+  circle(g, -r * .03, -r * .04, r * .9, '#dc9a4e');
+  for (const [x, y, k] of [[-.55, -.4, .15], [.05, -.66, .13], [.56, -.36, .16], [-.68, .22, .11], [.68, .26, .12], [-.3, .66, .14], [.32, .64, .11]]) {
+    ellipse(g, x * r, y * r, k * r, k * r * .85, '#5a2f16', x);
+  }
+  drawFace(g, r);
 }
 
 /* ---------- som (sintetizado, sem arquivos) ---------- */
@@ -560,23 +583,29 @@ function cut(stroke, x, y) {
     if (segmentHits(ax, ay, x, y, item.x, item.y, reach)) hit(item, angle, stroke);
   }
 }
+function position(e) {
+  const box = canvas.getBoundingClientRect();
+  return { x: (e.clientX - box.left) * W / box.width, y: (e.clientY - box.top) * H / box.height };
+}
 canvas.addEventListener('pointerdown', e => {
   e.preventDefault();
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   initAudio();
   try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
-  strokes.set(e.pointerId, { x: e.clientX, y: e.clientY, points: [{ x: e.clientX, y: e.clientY, t: clock }], combo: 0, lastHit: -9, sound: -9, down: true });
+  const p = position(e);
+  strokes.set(e.pointerId, { x: p.x, y: p.y, points: [{ x: p.x, y: p.y, t: clock }], combo: 0, lastHit: -9, sound: -9, down: true });
 });
 canvas.addEventListener('pointermove', e => {
   const stroke = strokes.get(e.pointerId);
   if (!stroke || !stroke.down) return;
-  const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
-  for (const p of list.length ? list : [e]) cut(stroke, p.clientX, p.clientY);
+  // sem getCoalescedEvents: no Safari as coordenadas desses eventos não são confiáveis
+  const p = position(e);
+  cut(stroke, p.x, p.y);
 });
 function release(e) {
   const stroke = strokes.get(e.pointerId);
   if (!stroke) return;
-  if (state === 'play') { cut(stroke, e.clientX, e.clientY); settleCombo(stroke); }
+  if (state === 'play') { const p = position(e); cut(stroke, p.x, p.y); settleCombo(stroke); }
   stroke.down = false;
 }
 canvas.addEventListener('pointerup', release);
@@ -753,10 +782,17 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 window.addEventListener('resize', resize);
+if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
 
 /* ---------- início (mantém a partida se a página recarregar) ---------- */
 function boot(saved) {
   resize();
+  const mascot = $('mascot').getContext('2d');
+  mascot.translate(160, 160);
+  drawCookie(mascot, 148);
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
   if (saved && saved.mode in best) {
     mode = saved.mode;
     score = saved.score; lives = saved.lives; timeLeft = saved.timeLeft; elapsed = saved.elapsed;

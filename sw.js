@@ -12,6 +12,8 @@ self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  // o botão "Atualizar jogo" vai direto à rede, sem cair na cópia guardada
+  if (url.searchParams.has('atualizar')) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     // a página é guardada sob um endereço só, com ou sem "index.html"

@@ -69,10 +69,19 @@
   .btn:active { transform:translateY(4px); box-shadow:0 2px 0 rgba(0,0,0,.35); }
   .btn.b { background:#f77f00; }
   .btn.c { background:#2a9d8f; }
+  #update {
+    font:inherit; font-size:16px; font-weight:800; color:#fff; cursor:pointer; margin-top:22px;
+    min-height:48px; padding:10px 22px; border-radius:24px;
+    border:2px solid rgba(255,255,255,.5); background:rgba(0,0,0,.3);
+  }
+  #update:disabled { opacity:.6; }
+  #updateMsg { margin-top:8px; min-height:1.3em; }
   .big { font-size:clamp(64px, 18vmin, 140px); font-weight:900; color:#ffd166; line-height:1; margin-top:8px; }
   @media (max-height:480px) {
     h1 { font-size:40px; }
     #mascot { width:66px; }
+    #update { margin-top:10px; min-height:40px; padding:6px 16px; }
+    #updateMsg { margin-top:2px; }
     p { margin-top:8px; }
     .big { font-size:56px; }
     .btn { min-width:170px; min-height:52px; padding:8px 16px; }
@@ -107,6 +116,8 @@
       <button class="btn b" data-mode="time">Contra o Relógio<small>60 segundos</small></button>
       <button class="btn c" data-mode="zen">Zen<small>90 segundos, sem bombas</small></button>
     </div>
+    <button id="update" hidden>⟳ Atualizar jogo</button>
+    <p id="updateMsg" role="status"></p>
   </div>
 </div>
 
@@ -812,6 +823,28 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 window.addEventListener('resize', resize);
 if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
 
+/* ---------- forçar atualização ---------- */
+// baixa tudo de novo e só então troca a cópia offline: se falhar, a antiga continua valendo
+$('update').addEventListener('click', async () => {
+  const button = $('update'), msg = $('updateMsg');
+  button.disabled = true; msg.textContent = 'Baixando a versão nova…';
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (registration) await registration.update();
+    const cache = await caches.open('cookie-frutas');
+    for (const file of ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png']) {
+      const response = await fetch(`${file}?atualizar=${Date.now()}`, { cache: 'reload' });
+      if (!response.ok) throw new Error(response.status);
+      await cache.put(file, response);
+    }
+    msg.textContent = 'Pronto! Reabrindo…';
+    location.reload();
+  } catch (e) {
+    button.disabled = false;
+    msg.textContent = 'Não foi possível atualizar. Verifique a internet.';
+  }
+});
+
 /* ---------- início (mantém a partida se a página recarregar) ---------- */
 function boot(saved) {
   resize();
@@ -819,7 +852,7 @@ function boot(saved) {
   mascot.translate(160, 160);
   drawCookie(mascot, 148);
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.register('sw.js').then(() => { $('update').hidden = false; }).catch(() => {});
   }
   if (saved && saved.mode in best) {
     mode = saved.mode;
